@@ -10,9 +10,16 @@ const userSchema = new mongoose.Schema({
     required : true,
     unique : true,
   },
+  email : {
+    type : String,
+    required : true,
+    unique : true,   // ← one account per email
+    lowercase : true,
+    trim : true,
+  },
   password : {
     type : String,
-    require : true,
+    required : true,
     minLength : 6,
   },
   gender : {

@@ -7,7 +7,6 @@ export const login = async (req, res) => {
     const { username, password } = req.body;
     const user = await User.findOne({ username });
 
-    // FIX: Compare password with user.password (the hash), NOT user.username
     const isPasswordCorrect = await bcrypt.compare(password, user?.password || "");
 
     if (!user || !isPasswordCorrect) {
@@ -20,6 +19,7 @@ export const login = async (req, res) => {
       _id: user._id,
       fullName: user.fullName,
       username: user.username,
+      email: user.email,
       profilePic: user.profilePic,
     });
   } catch (error) {
@@ -30,15 +30,22 @@ export const login = async (req, res) => {
 
 export const signup = async (req, res) => {
   try {
-    const { fullName, username, password, confirmPassword, gender } = req.body;
+    const { fullName, username, email, password, confirmPassword, gender } = req.body;
 
     if (password !== confirmPassword) {
       return res.status(400).json({ error: "Passwords don't match" });
     }
 
-    const user = await User.findOne({ username });
-    if (user) {
+    // Check username already exists
+    const existingUsername = await User.findOne({ username });
+    if (existingUsername) {
       return res.status(400).json({ error: "Username already exists" });
+    }
+
+    // Check email already exists
+    const existingEmail = await User.findOne({ email: email?.toLowerCase() });
+    if (existingEmail) {
+      return res.status(400).json({ error: "Email already registered" });
     }
 
     // Hash password
@@ -51,6 +58,7 @@ export const signup = async (req, res) => {
     const newUser = new User({
       fullName,
       username,
+      email: email?.toLowerCase(),
       password: hashedPassword,
       gender,
       profilePic: gender === "male" ? boypic : girlpic,
@@ -64,6 +72,7 @@ export const signup = async (req, res) => {
         _id: newUser._id,
         fullName: newUser.fullName,
         username: newUser.username,
+        email: newUser.email,
         profilePic: newUser.profilePic,
       });
     } else {
@@ -77,7 +86,6 @@ export const signup = async (req, res) => {
 
 export const logout = (req, res) => {
   try {
-    // FIX: Clear the cookie by setting its maxAge to 0
     res.cookie("jwt", "", { maxAge: 0 });
     res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
